@@ -79,6 +79,11 @@
       "name": "implementation-showcase",
       "source": "nanameru/agent-skills",
       "path": "implementation-showcase"
+    },
+    {
+      "name": "t3-status-card",
+      "source": "nanameru/agent-skills",
+      "path": "t3-status-card"
     }
   ],
   "postInstallLinks": [
