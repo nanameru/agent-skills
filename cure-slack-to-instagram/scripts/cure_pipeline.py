@@ -442,6 +442,9 @@ def cmd_next_batch(args: argparse.Namespace) -> None:
         and Path(item.get("local_path", "")).exists()
     ]
     pending.sort(key=lambda item: (item.get("message_ts") or "", item.get("id") or ""))
+    selected_tournament = args.tournament or (pending[0]["tournament_id"] if pending else None)
+    if selected_tournament:
+        pending = [item for item in pending if item.get("tournament_id") == selected_tournament]
     batch = pending[:max_photos]
 
     notes = []
