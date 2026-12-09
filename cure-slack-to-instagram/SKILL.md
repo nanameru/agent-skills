@@ -61,9 +61,10 @@ node scripts/instagram_browser_post.mjs \
   --caption-file /tmp/caption.txt \
   --screenshot-dir ~/.cure-instagram/screenshots
 
-# 6. 実際に公開する場合のみ --publish を付与
+# 6. 実際に公開する場合のみ --publish を付与（--expected-account 必須）
 node scripts/instagram_browser_post.mjs \
   --cdp-url http://127.0.0.1:9222 \
+  --expected-account @cure_new_account \
   --images /path/to/photo1.jpg \
   --caption-file /tmp/caption.txt \
   --screenshot-dir ~/.cure-instagram/screenshots \
