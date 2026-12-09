@@ -225,7 +225,7 @@ async function runBrowser(config) {
 
     if (config.expectedAccount) {
       const expectedHref = `/${config.expectedAccount}/`;
-      const profileLink = page.locator(`nav a[href="${expectedHref}"], a[role="link"][href="${expectedHref}"]`).first();
+      const profileLink = page.locator(`nav a[href="${expectedHref}"]`).first();
       const matched = await profileLink.isVisible({ timeout: 5000 }).catch(() => false);
       if (!matched) {
         const shot = await saveShot(page, config.screenshotDir, "account-mismatch");
