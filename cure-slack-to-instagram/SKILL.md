@@ -56,6 +56,7 @@ python3 scripts/cure_pipeline.py build-caption \
 # 5. Instagramへブラウザ操作で下書き確認（デフォルトはシェア直前で停止）
 node scripts/instagram_browser_post.mjs \
   --cdp-url http://127.0.0.1:9222 \
+  --expected-account @cure_new_account \
   --images /path/to/photo1.jpg /path/to/photo2.jpg \
   --caption-file /tmp/caption.txt \
   --screenshot-dir ~/.cure-instagram/screenshots
