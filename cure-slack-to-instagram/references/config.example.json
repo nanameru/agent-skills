@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "timezone": "Asia/Tokyo",
+  "slack": {
+    "channel_id": "C0000000000",
+    "bot_token_env": "SLACK_BOT_TOKEN",
+    "lookback_hours": 48,
+    "exclude_keywords": [
+      "非公開",
+      "社内のみ",
+      "投稿NG",
+      "確認用"
+    ]
+  },
+  "storage": {
+    "local_work_dir": "~/.cure-instagram/photos"
+  },
+  "google_drive": {
+    "mode": "local_sync",
+    "local_sync_dir": "~/Library/CloudStorage/GoogleDrive-example@example.com/マイドライブ/CURE_大会写真",
+    "rclone_remote": "gdrive:CURE_大会写真"
+  },
+  "instagram": {
+    "account_handle": "@cure_new_account",
+    "max_photos_per_post": 10,
+    "default_hashtags": [
+      "#CURE",
+      "#JPSA",
+      "#JPSAMedicalTeam",
+      "#プロサーフィン",
+      "#スポーツ医療",
+      "#大会救護"
+    ]
+  },
+  "tournaments": [
+    {
+      "id": "2026-jpsa-chiba-open",
+      "name": "JPSA 2026 千葉オープン",
+      "location": "千葉県一宮町 釣ヶ崎海岸",
+      "start_date": "2026-12-10",
+      "end_date": "2026-12-13",
+      "drive_folder": "2026_JPSA_千葉オープン",
+      "hashtags": [
+        "#千葉オープン",
+        "#一宮町",
+        "#釣ヶ崎海岸"
+      ]
+    }
+  ]
+}
