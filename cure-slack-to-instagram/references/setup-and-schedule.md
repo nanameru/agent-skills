@@ -133,7 +133,7 @@ node "$SKILL_DIR/scripts/instagram_browser_post.mjs" \
   --images "${IMAGES[@]}" \
   --caption-file "$CAPTION_FILE" \
   --screenshot-dir "$HOME/.cure-instagram/screenshots" \
-  "${PUBLISH_ARGS[@]}"
+  ${PUBLISH_ARGS[@]+"${PUBLISH_ARGS[@]}"}
 
 # 7. 実際に公開したときだけ台帳を投稿済みに更新
 if [ "${CURE_AUTO_PUBLISH:-0}" = "1" ]; then
