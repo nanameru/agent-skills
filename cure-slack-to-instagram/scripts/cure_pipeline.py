@@ -20,6 +20,14 @@ from typing import Any
 
 JST = dt.timezone(dt.timedelta(hours=9))
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"}
+MIME_TO_EXTENSION = {
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/heic": ".heic",
+    "image/heif": ".heif",
+}
 SLACK_API_BASE = os.environ.get("CURE_SLACK_API_BASE", "https://slack.com/api").rstrip("/")
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE_CONFIG_PATH = SKILL_ROOT / "references" / "config.example.json"
@@ -125,11 +133,19 @@ def download_slack_file(url: str, token: str, dest: Path) -> None:
 
 
 def is_image_file(file_obj: dict[str, Any]) -> bool:
-    mimetype = str(file_obj.get("mimetype") or "").lower()
-    if mimetype.startswith("image/"):
-        return True
+    mimetype = str(file_obj.get("mimetype") or "").lower().split(";", 1)[0].strip()
+    if mimetype:
+        return mimetype in MIME_TO_EXTENSION
     name = str(file_obj.get("name") or "").lower()
     return Path(name).suffix in IMAGE_EXTENSIONS
+
+
+def ensure_supported_extension(filename: str, file_obj: dict[str, Any]) -> str:
+    if Path(filename).suffix.lower() in IMAGE_EXTENSIONS:
+        return filename
+    mimetype = str(file_obj.get("mimetype") or "").lower().split(";", 1)[0].strip()
+    ext = MIME_TO_EXTENSION.get(mimetype, ".jpg")
+    return f"{filename}{ext}"
 
 
 def sync_file_to_drive(
@@ -311,7 +327,10 @@ def cmd_fetch_slack(args: argparse.Namespace) -> None:
                 if not download_url:
                     continue
 
-                raw_name = sanitize_filename(str(file_obj.get("name") or f"{file_id}.jpg"))
+                raw_name = ensure_supported_extension(
+                    sanitize_filename(str(file_obj.get("name") or f"{file_id}.jpg")),
+                    file_obj,
+                )
                 local_name = f"{file_id}_{raw_name}"
                 local_path = work_root / tournament["id"] / photo_date_str / local_name
 
