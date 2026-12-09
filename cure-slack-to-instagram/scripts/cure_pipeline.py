@@ -428,7 +428,7 @@ def cmd_build_caption(args: argparse.Namespace) -> None:
     notes: list[str] = []
     if args.note:
         notes.append(args.note.strip())
-    if args.batch_json:
+    if args.batch_json and args.include_slack_notes:
         batch_data = json.loads(args.batch_json)
         for note in batch_data.get("notes", []):
             cleaned = str(note).strip()
@@ -544,6 +544,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_cap.add_argument("--tournament", required=True)
     p_cap.add_argument("--note")
     p_cap.add_argument("--batch-json")
+    p_cap.add_argument(
+        "--include-slack-notes",
+        action="store_true",
+        help="Opt-in to include raw Slack message notes from --batch-json (off by default to protect medical privacy)",
+    )
     p_cap.set_defaults(func=cmd_build_caption)
 
     p_mark = sub.add_parser("mark-posted", help="Mark photo ids as posted in ledger")
