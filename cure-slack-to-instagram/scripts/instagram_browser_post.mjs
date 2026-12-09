@@ -314,11 +314,18 @@ async function runBrowser(config) {
     );
 
     // Wait for completion dialog ("投稿がシェアされました" / "Your post has been shared")
-    await page
+    const sharedConfirmation = page
       .locator('text=/投稿がシェアされました|Your post has been shared|Post shared/i')
-      .first()
-      .waitFor({ state: "visible", timeout: 45000 })
-      .catch(() => null);
+      .first();
+    try {
+      await sharedConfirmation.waitFor({ state: "visible", timeout: 45000 });
+    } catch {
+      const failShot = await saveShot(page, config.screenshotDir, "03-share-failed");
+      if (failShot) screenshots.push(failShot);
+      throw new Error(
+        "Instagram share confirmation did not appear within 45s. Post may have failed; do not mark items as posted."
+      );
+    }
     await page.waitForTimeout(1500);
 
     const doneShot = await saveShot(page, config.screenshotDir, "03-shared");
