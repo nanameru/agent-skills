@@ -28,6 +28,7 @@ Post content:
   --caption-file <path>     Read caption text from UTF-8 file
 
 Safety & diagnostics:
+  --expected-account <handle>  Verify logged-in Instagram handle (e.g. @cure_new_account); required with --publish
   --publish                 Actually click Share / シェア (default: stop before Share and save preview screenshot)
   --login-only              Open Instagram for manual login and exit when Enter is pressed
   --screenshot-dir <dir>    Directory to save step screenshots
@@ -50,6 +51,7 @@ function parseArgs(argv) {
     images: [],
     caption: "",
     captionFile: null,
+    expectedAccount: null,
     publish: false,
     loginOnly: false,
     screenshotDir: null,
@@ -66,6 +68,7 @@ function parseArgs(argv) {
     else if (token === "--user-data-dir") args.userDataDir = argv[++i];
     else if (token === "--caption") args.caption = argv[++i] ?? "";
     else if (token === "--caption-file") args.captionFile = argv[++i];
+    else if (token === "--expected-account") args.expectedAccount = argv[++i];
     else if (token === "--screenshot-dir") args.screenshotDir = argv[++i];
     else if (token === "--images") {
       while (i + 1 < argv.length && !argv[i + 1].startsWith("--")) {
@@ -109,12 +112,23 @@ function validateArgs(args) {
     caption = fs.readFileSync(capPath, "utf8").trim();
   }
 
+  const expectedAccount = args.expectedAccount
+    ? args.expectedAccount.trim().replace(/^@/, "").toLowerCase()
+    : null;
+  if (expectedAccount && !/^[a-z0-9._]+$/.test(expectedAccount)) {
+    throw new Error(`Invalid Instagram handle for --expected-account: '${args.expectedAccount}'`);
+  }
+  if (args.publish && !expectedAccount) {
+    throw new Error("--expected-account <handle> is required when using --publish to prevent posting to the wrong account");
+  }
+
   if (!args.dryRun && !args.cdpUrl && !args.userDataDir) {
     throw new Error("Specify either --cdp-url or --user-data-dir (or use --dry-run)");
   }
 
   return {
     ...args,
+    expectedAccount,
     images: resolvedImages,
     caption,
     userDataDir: args.userDataDir ? expandPath(args.userDataDir) : null,
@@ -207,6 +221,19 @@ async function runBrowser(config) {
       throw new Error(
         "Instagram login is required. Sign in manually first (using --login-only or your CDP Chrome session) and re-run."
       );
+    }
+
+    if (config.expectedAccount) {
+      const expectedHref = `/${config.expectedAccount}/`;
+      const profileLink = page.locator(`nav a[href="${expectedHref}"], a[role="link"][href="${expectedHref}"]`).first();
+      const matched = await profileLink.isVisible({ timeout: 5000 }).catch(() => false);
+      if (!matched) {
+        const shot = await saveShot(page, config.screenshotDir, "account-mismatch");
+        if (shot) screenshots.push(shot);
+        throw new Error(
+          `Logged-in Instagram account does not match --expected-account '${config.expectedAccount}'. Aborting before upload.`
+        );
+      }
     }
 
     // 1. Open Create modal ("作成" / "Create" / "New post")
@@ -366,6 +393,7 @@ async function main() {
             dry_run: true,
             published: false,
             would_publish: config.publish,
+            expected_account: config.expectedAccount,
             images: config.images,
             caption_length: config.caption.length,
             connection: config.cdpUrl ? { type: "cdp", url: config.cdpUrl } : { type: "persistent", dir: config.userDataDir },
