@@ -105,29 +105,39 @@ if [ "$COUNT" = "0" ]; then
   exit 0
 fi
 
-# 4. キャプション生成
+# 4. キャプション生成（医療プライバシー保護のため、Slackの生メモは既定では転載しない）
 CAPTION_FILE=$(mktemp)
 python3 "$SKILL_DIR/scripts/cure_pipeline.py" build-caption \
   --config "$CONFIG" \
-  --tournament "$TOURNAMENT_ID" \
-  --batch-json "$BATCH_JSON" > "$CAPTION_FILE"
+  --tournament "$TOURNAMENT_ID" > "$CAPTION_FILE"
 
-# 5. 画像パスとIDを取り出してブラウザ投稿（本番は --publish を付ける）
+# 5. 画像パス・ID・期待アカウントを取り出す
 IMAGES=()
 while IFS= read -r line; do
   IMAGES+=("$line")
 done < <(printf '%s' "$BATCH_JSON" | python3 -c "import sys,json; [print(p) for p in json.load(sys.stdin)['image_paths']]")
 
 IDS=$(printf '%s' "$BATCH_JSON" | python3 -c "import sys,json; print(','.join(json.load(sys.stdin)['ids']))")
+EXPECTED_ACCOUNT=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['instagram']['account_handle'])" "$CONFIG")
+
+# 6. ブラウザ操作（既定はシェア直前で停止してプレビュースクショ保存）
+#    公開許可済み写真のみの専用チャンネルで運用承認が取れた場合のみ CURE_AUTO_PUBLISH=1 を設定する
+PUBLISH_ARGS=()
+if [ "${CURE_AUTO_PUBLISH:-0}" = "1" ]; then
+  PUBLISH_ARGS+=(--publish)
+fi
 
 node "$SKILL_DIR/scripts/instagram_browser_post.mjs" \
   --cdp-url http://127.0.0.1:9222 \
+  --expected-account "$EXPECTED_ACCOUNT" \
   --images "${IMAGES[@]}" \
   --caption-file "$CAPTION_FILE" \
   --screenshot-dir "$HOME/.cure-instagram/screenshots" \
-  --publish
+  "${PUBLISH_ARGS[@]}"
 
-# 6. 台帳を投稿済みに更新
-python3 "$SKILL_DIR/scripts/cure_pipeline.py" mark-posted --ledger "$LEDGER" --ids "$IDS"
+# 7. 実際に公開したときだけ台帳を投稿済みに更新
+if [ "${CURE_AUTO_PUBLISH:-0}" = "1" ]; then
+  python3 "$SKILL_DIR/scripts/cure_pipeline.py" mark-posted --ledger "$LEDGER" --ids "$IDS"
+fi
 rm -f "$CAPTION_FILE"
 ```
