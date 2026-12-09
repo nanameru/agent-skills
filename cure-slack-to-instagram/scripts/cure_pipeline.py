@@ -234,11 +234,14 @@ def cmd_fetch_slack(args: argparse.Namespace) -> None:
         raise SystemExit(f"Missing Slack bot token in environment variable '{token_env}'")
 
     lookback_hours = int(args.lookback_hours or slack_cfg.get("lookback_hours", 48))
-    oldest_ts = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=lookback_hours)).timestamp()
+    start_date = parse_iso_date(tournament["start_date"])
+    end_date = parse_iso_date(tournament["end_date"])
+    tournament_start_ts = dt.datetime.combine(start_date, dt.time.min, tzinfo=JST).timestamp()
+    lookback_ts = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=lookback_hours)).timestamp()
+    oldest_ts = max(lookback_ts, tournament_start_ts)
     exclude_keywords = [kw.lower() for kw in slack_cfg.get("exclude_keywords", [])]
 
     work_root = expand_path(config.get("storage", {}).get("local_work_dir", "~/.cure-instagram/photos"))
-    date_str = target_date.isoformat()
     known_hashes = {
         item.get("sha256")
         for item in ledger["items"].values()
@@ -248,6 +251,7 @@ def cmd_fetch_slack(args: argparse.Namespace) -> None:
     fetched: list[dict[str, Any]] = []
     skipped_excluded = 0
     skipped_duplicate = 0
+    skipped_out_of_window = 0
     cursor: str | None = None
 
     while True:
@@ -262,6 +266,20 @@ def cmd_fetch_slack(args: argparse.Namespace) -> None:
         messages = payload.get("messages", [])
 
         for msg in messages:
+            raw_ts = msg.get("ts")
+            if raw_ts is not None:
+                try:
+                    msg_date = dt.datetime.fromtimestamp(float(raw_ts), tz=JST).date()
+                except (TypeError, ValueError):
+                    msg_date = target_date
+            else:
+                msg_date = target_date
+
+            if msg_date < start_date or msg_date > end_date:
+                skipped_out_of_window += len(msg.get("files", []))
+                continue
+
+            photo_date_str = msg_date.isoformat()
             text = str(msg.get("text") or "").strip()
             text_lower = text.lower()
             excluded = any(kw in text_lower for kw in exclude_keywords)
@@ -295,13 +313,14 @@ def cmd_fetch_slack(args: argparse.Namespace) -> None:
 
                 raw_name = sanitize_filename(str(file_obj.get("name") or f"{file_id}.jpg"))
                 local_name = f"{file_id}_{raw_name}"
-                local_path = work_root / tournament["id"] / date_str / local_name
+                local_path = work_root / tournament["id"] / photo_date_str / local_name
 
                 if args.dry_run:
                     fetched.append(
                         {
                             "id": file_id,
                             "name": raw_name,
+                            "date": photo_date_str,
                             "local_path": str(local_path),
                             "dry_run": True,
                         }
@@ -319,13 +338,13 @@ def cmd_fetch_slack(args: argparse.Namespace) -> None:
                 drive_result = (
                     {"mode": "skipped", "destination": None, "synced": False}
                     if args.no_drive_sync
-                    else sync_file_to_drive(local_path, config, tournament, date_str, dry_run=False)
+                    else sync_file_to_drive(local_path, config, tournament, photo_date_str, dry_run=False)
                 )
 
                 record = {
                     "id": file_id,
                     "tournament_id": tournament["id"],
-                    "date": date_str,
+                    "date": photo_date_str,
                     "status": "pending",
                     "local_path": str(local_path),
                     "sha256": digest,
@@ -355,6 +374,7 @@ def cmd_fetch_slack(args: argparse.Namespace) -> None:
                 "fetched": len(fetched),
                 "skipped_duplicate": skipped_duplicate,
                 "skipped_excluded": skipped_excluded,
+                "skipped_out_of_window": skipped_out_of_window,
                 "items": fetched,
             },
             ensure_ascii=False,
