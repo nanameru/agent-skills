@@ -84,6 +84,11 @@
       "name": "t3-status-card",
       "source": "nanameru/agent-skills",
       "path": "t3-status-card"
+    },
+    {
+      "name": "cure-slack-to-instagram",
+      "source": "nanameru/agent-skills",
+      "path": "cure-slack-to-instagram"
     }
   ],
   "postInstallLinks": [
@@ -154,6 +159,14 @@
     {
       "link": "$HOME/.codex/skills/implementation-showcase",
       "target": "$HOME/.agents/skills/implementation-showcase"
+    },
+    {
+      "link": "$HOME/.claude/skills/cure-slack-to-instagram",
+      "target": "$HOME/.agents/skills/cure-slack-to-instagram"
+    },
+    {
+      "link": "$HOME/.codex/skills/cure-slack-to-instagram",
+      "target": "$HOME/.agents/skills/cure-slack-to-instagram"
     }
   ]
 }

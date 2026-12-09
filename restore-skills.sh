@@ -16,6 +16,7 @@ npx skills add nanameru/agent-skills --skill figma-design-source -g -y --copy
 npx skills add nanameru/agent-skills --skill promo-video-remotion -g -y --copy
 npx skills add nanameru/agent-skills --skill implementation-showcase -g -y --copy
 npx skills add nanameru/agent-skills --skill t3-status-card -g -y --copy
+npx skills add nanameru/agent-skills --skill cure-slack-to-instagram -g -y --copy
 
 mkdir -p "$HOME/.local/bin" "$HOME/.claude/skills" "$HOME/.codex/skills"
 ln -sfn "$HOME"/.agents/skills/github-issue-driven-dev "$HOME"/.claude/skills/github-issue-driven-dev
@@ -35,5 +36,7 @@ ln -sfn "$HOME"/.agents/skills/figma-design-source "$HOME"/.claude/skills/figma-
 ln -sfn "$HOME"/.agents/skills/figma-design-source "$HOME"/.codex/skills/figma-design-source
 ln -sfn "$HOME"/.agents/skills/implementation-showcase "$HOME"/.claude/skills/implementation-showcase
 ln -sfn "$HOME"/.agents/skills/implementation-showcase "$HOME"/.codex/skills/implementation-showcase
+ln -sfn "$HOME"/.agents/skills/cure-slack-to-instagram "$HOME"/.claude/skills/cure-slack-to-instagram
+ln -sfn "$HOME"/.agents/skills/cure-slack-to-instagram "$HOME"/.codex/skills/cure-slack-to-instagram
 
 echo "Done."
